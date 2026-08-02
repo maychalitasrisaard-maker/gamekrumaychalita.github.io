@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ทายซิ นิทานอะไรเอ่ย? - โดย ครูชลิตา ศรีสอาด (Gemini AI Edition)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome for UI Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- MediaPipe Hands & Camera Utils -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <style>
+        * {
+            font-family: 'Prompt', sans-serif;
+            user-select: none;
+        }
+
+        /* Bounce Animation */
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(-5%); }
+            50% { transform: translateY(5%); }
+        }
+        .animate-bounce-slow {
+            animation: bounce-slow 2s infinite ease-in-out;
+        }
+
+        /* Pulse Glow Animation */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 15px rgba(234, 179, 8, 0.6); }
+            50% { box-shadow: 0 0 30px rgba(234, 179, 8, 0.9); }
+        }
+        .animate-pulse-glow {
+            animation: pulse-glow 2s infinite ease-in-out;
+        }
+
+        /* Glow Text Effect */
+        .text-glow {
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 215, 0, 0.6);
+        }
+
+        /* Card Depth & Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(10px);
+            border: 4px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.2), inset 0 2px 4px rgba(255, 255, 255, 0.8);
+        }
+
+        /* Button Press Animation */
+        .btn-cartoon {
+            transition: all 0.1s ease;
+            box-shadow: 0 8px 0 rgba(0,0,0,0.2);
+        }
+        .btn-cartoon:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.2);
+        }
+
+        /* Screen Shake Animation on Wrong Answer */
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            20% { transform: translate(-10px, 5px) rotate(-2deg); }
+            40% { transform: translate(10px, -5px) rotate(2deg); }
+            60% { transform: translate(-10px, -5px) rotate(-1deg); }
+            80% { transform: translate(10px, 5px) rotate(1deg); }
+        }
+        .shake-screen {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Particle Canvas Overlay */
+        #gameCanvas {
+            border-radius: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-sky-400 via-sky-300 to-indigo-500 min-h-screen overflow-hidden flex flex-col items-center justify-center p-2 sm:p-4">
+
+    <!-- Hidden HTML Video Element for Webcam Input -->
+    <video id="webcam" class="hidden" playsinline muted></video>
+
+    <!-- Main Container -->
+    <div id="appContainer" class="relative w-full max-w-5xl h-[92vh] flex flex-col items-center justify-between transition-transform">
+
+        <!-- Top Header Banner -->
+        <header class="w-full bg-yellow-400 border-4 border-yellow-200 rounded-2xl p-2 sm:p-3 shadow-xl flex justify-between items-center z-20 relative overflow-hidden">
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <span class="text-3xl sm:text-4xl animate-bounce-slow">🎈</span>
+                <div>
+                    <h1 class="text-lg sm:text-2xl font-black text-indigo-900 tracking-wide text-glow flex items-center gap-2">
+                        ทายซิ นิทานอะไรเอ่ย? <span class="bg-indigo-900 text-yellow-300 text-xs px-2 py-0.5 rounded-full font-extrabold hidden sm:inline-block">Gemini AI 🤖</span>
+                    </h1>
+                    <p class="text-[10px] sm:text-xs font-semibold text-indigo-700">โดย ครูชลิตา ศรีสอาด</p>
+                </div>
+            </div>
+
+            <!-- Score & Timer Display -->
+            <div id="gameStats" class="hidden flex items-center gap-2 sm:gap-4">
+                <div class="bg-white/90 px-2 sm:px-4 py-1 rounded-xl border-2 border-amber-400 shadow flex items-center gap-1 sm:gap-2">
+                    <span class="text-lg sm:text-2xl">⭐</span>
+                    <div>
+                        <div class="text-[9px] text-gray-500 font-bold uppercase">คะแนน</div>
+                        <div id="scoreText" class="text-base sm:text-2xl font-black text-amber-600">0</div>
+                    </div>
+                </div>
+
+                <div class="bg-white/90 px-2 sm:px-4 py-1 rounded-xl border-2 border-red-400 shadow flex items-center gap-1 sm:gap-2">
+                    <span class="text-lg sm:text-2xl">⏳</span>
+                    <div>
+                        <div class="text-[9px] text-gray-500 font-bold uppercase">เวลา</div>
+                        <div id="timerText" class="text-base sm:text-2xl font-black text-red-600">60s</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons: Audio, AI Generate, API Settings -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="openAIGeneratorModal()" title="สร้างโจทย์ด้วย AI" class="btn-cartoon bg-purple-600 hover:bg-purple-700 text-yellow-300 px-2.5 sm:px-3 py-2 rounded-xl flex items-center gap-1 font-bold text-xs sm:text-sm border-2 border-purple-300">
+                    <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
+                    <span class="hidden md:inline">สร้างโจทย์ AI</span>
+                </button>
+                <button id="bgmBtn" onclick="toggleBGM()" title="เปิด/ปิด เสียงเพลง" class="btn-cartoon bg-indigo-600 hover:bg-indigo-700 text-white w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center font-bold text-base">
+                    <i class="fa-solid fa-music"></i>
+                </button>
+                <button onclick="openSettingsModal()" title="ตั้งค่า Gemini API Key" class="btn-cartoon bg-gray-700 hover:bg-gray-800 text-white w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center font-bold text-base border-2 border-gray-400">
+                    <i class="fa-solid fa-gear"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic Story Question Banner (Visible during gameplay) -->
+        <div id="questionBanner" class="hidden w-full my-2 z-20 transition-all">
+            <div class="glass-panel rounded-2xl p-2.5 sm:p-4 text-center border-amber-300 relative flex flex-col sm:flex-row items-center justify-between gap-2">
+                <div class="flex-1">
+                    <span class="bg-amber-400 text-indigo-950 font-black px-3 py-0.5 rounded-full text-xs inline-block mb-1">
+                        ❓ คำถามนิทาน
+                    </span>
+                    <h2 id="questionText" class="text-sm sm:text-xl font-extrabold text-indigo-900 leading-snug">
+                        คำถามจะปรากฏตรงนี้...
+                    </h2>
+                </div>
+                <!-- AI Explain Story Button -->
+                <button onclick="explainCurrentStoryWithAI()" class="btn-cartoon bg-gradient-to-r from-amber-500 to-yellow-500 text-indigo-950 font-extrabold text-xs px-3 py-2 rounded-xl border border-yellow-200 shrink-0 flex items-center gap-1.5">
+                    <span>✨ ฟังคติสอนใจ (AI)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Game Interactive Canvas -->
+        <div class="relative w-full flex-1 flex items-center justify-center my-1 sm:my-2 overflow-hidden rounded-3xl">
+            <canvas id="gameCanvas" class="w-full h-full object-cover"></canvas>
+
+            <!-- Loading Spinner Screen -->
+            <div id="loadingOverlay" class="absolute inset-0 bg-sky-900/80 backdrop-blur-md rounded-3xl flex flex-col items-center justify-center text-white p-6 z-30">
+                <div class="w-16 h-16 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin mb-4"></div>
+                <h3 class="text-2xl font-extrabold mb-2 text-yellow-300">กำลังเตรียมพร้อมกล้อง AR... 📷</h3>
+                <p class="text-sm text-sky-100 text-center max-w-md">โปรดอนุญาตให้ใช้งานกล้องเว็บแคม เพื่อใช้มือแตะลูกโป่งเล่นเกม!</p>
+            </div>
+
+            <!-- Start Menu Modal -->
+            <div id="startModal" class="hidden absolute inset-0 glass-panel rounded-3xl flex flex-col items-center justify-center p-4 sm:p-6 text-center z-30 m-2 border-4 border-yellow-300">
+                <div class="text-5xl sm:text-6xl mb-2 animate-bounce-slow">🎈✨</div>
+                <h2 class="text-2xl sm:text-4xl font-black text-indigo-950 mb-1">ทายซิ นิทานอะไรเอ่ย?</h2>
+                <p class="text-indigo-800 text-xs sm:text-base mb-4 max-w-lg font-medium">
+                    ใช้ <span class="bg-yellow-300 text-indigo-900 px-2 py-0.5 rounded-md font-bold">นิ้วชี้ 👆</span> ชี้ไปที่ลูกโป่งที่มีคำตอบที่ถูกต้องเพื่อจิ้มให้แตก!
+                </p>
+
+                <div class="bg-white/80 p-3 sm:p-4 rounded-xl shadow-inner mb-5 text-left max-w-md text-xs sm:text-sm text-indigo-900 space-y-1 border border-indigo-100">
+                    <p class="font-bold border-b pb-1">🎯 กติกาการเล่น:</p>
+                    <p>✅ เลือกคำตอบที่ถูกต้อง ได้ +10 คะแนน 🎉</p>
+                    <p>❌ ตอบผิด จะถูกหัก -5 คะแนน 😢</p>
+                    <p>⏱️ เวลาในการเล่นทั้งหมด 60 วินาที</p>
+                    <p class="text-purple-700 font-bold mt-1">🤖 มีระบบ Gemini AI สร้างโจทย์ใหม่และอ่านคติสอนใจ!</p>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button id="startBtn" onclick="startGame()" class="btn-cartoon bg-gradient-to-r from-emerald-400 to-green-500 hover:from-emerald-500 hover:to-green-600 text-white font-black text-lg sm:text-xl px-8 py-3 rounded-2xl border-2 border-green-200">
+                        🚀 เริ่มเล่นเกมเลย!
+                    </button>
+                    <button onclick="openAIGeneratorModal()" class="btn-cartoon bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-black text-lg sm:text-xl px-6 py-3 rounded-2xl border-2 border-purple-200">
+                        🤖 โจทย์ AI
+                    </button>
+                </div>
+            </div>
+
+            <!-- Game Over Screen -->
+            <div id="gameOverModal" class="hidden absolute inset-0 glass-panel rounded-3xl flex flex-col items-center justify-center p-6 text-center z-30 m-2 border-4 border-amber-300">
+                <div class="text-6xl mb-2">🏆</div>
+                <h2 class="text-3xl sm:text-4xl font-black text-indigo-950 mb-1">หมดเวลาแล้ว!</h2>
+                <p class="text-lg text-indigo-700 font-bold mb-3">สรุปผลคะแนนของน้องๆ</p>
+
+                <div class="bg-amber-100 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 mb-5 shadow-inner w-60">
+                    <div class="text-xs text-amber-800 font-extrabold uppercase">คะแนนสุทธิ</div>
+                    <div id="finalScoreText" class="text-4xl sm:text-5xl font-black text-amber-600 my-1">0</div>
+                    <div id="evaluationText" class="text-sm font-bold text-indigo-800">สุดยอดเลย!</div>
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="startGame()" class="btn-cartoon bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black text-lg px-6 py-3 rounded-2xl border-2 border-amber-200">
+                        🔄 เล่นอีกครั้ง
+                    </button>
+                    <button onclick="openAIGeneratorModal()" class="btn-cartoon bg-purple-600 hover:bg-purple-700 text-white font-black text-lg px-6 py-3 rounded-2xl border-2 border-purple-200">
+                        🤖 สร้างโจทย์ AI
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Info -->
+        <footer class="w-full text-center text-xs font-semibold text-white/90 drop-shadow py-1">
+            วิชาภาษาไทย • สื่อการเรียนรู้ AR Interactive & Gemini AI โดย ครูชลิตา ศรีสอาด
+        </footer>
+    </div>
+
+    <!-- AI Question Generator Modal -->
+    <div id="aiGeneratorModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-lg rounded-3xl p-6 border-4 border-purple-300 shadow-2xl relative">
+            <button onclick="closeAIGeneratorModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-xl font-bold w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">✕</button>
+            <div class="flex items-center gap-3 mb-4">
+                <span class="text-3xl">🤖</span>
+                <div>
+                    <h3 class="text-xl font-black text-indigo-950">สร้างโจทย์นิทานใหม่ด้วย Gemini AI</h3>
+                    <p class="text-xs text-indigo-700 font-medium">สุ่มสร้างคำถามนิทานไทยและคติสอนใจแบบสดๆ</p>
+                </div>
+            </div>
+
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-xs font-extrabold text-indigo-900 mb-1">เลือกหมวดหมู่นิทานที่ต้องการ:</label>
+                    <select id="aiTopicSelect" class="w-full bg-white border-2 border-purple-300 rounded-xl p-2.5 text-sm font-semibold text-indigo-900 focus:outline-none focus:border-purple-500">
+                        <option value="นิทานพื้นบ้านไทยและนิทานชาดก">นิทานพื้นบ้านไทย & นิทานชาดก</option>
+                        <option value="นิทานอีสปสากลยอดนิยม">นิทานอีสปสากลยอดนิยม</option>
+                        <option value="เรื่องวรรณคดีไทยสำหรับเด็ก">เรื่องวรรณคดีไทยสำหรับเด็ก (เช่น พระอภัยมณี, สังข์ทอง)</option>
+                        <option value="สุภาษิตและคำพังเพยไทย">สุภาษิตและนิทานเปรียบเทียบ</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-indigo-900 mb-1">จำนวนคำถาม:</label>
+                    <select id="aiQuestionCount" class="w-full bg-white border-2 border-purple-300 rounded-xl p-2.5 text-sm font-semibold text-indigo-900 focus:outline-none focus:border-purple-500">
+                        <option value="5">5 ข้อ (กำลังดี)</option>
+                        <option value="8">8 ข้อ (เข้มข้น)</option>
+                        <option value="10">10 ข้อ (จัดเต็ม)</option>
+                    </select>
+                </div>
+
+                <div id="aiGenStatus" class="hidden text-center p-3 rounded-xl bg-purple-50 border border-purple-200">
+                    <div class="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin inline-block mb-1"></div>
+                    <p class="text-xs font-bold text-purple-900">Gemini AI กำลังคิดคำถามนิทานสุดสนุก...</p>
+                </div>
+            </div>
+
+            <button onclick="generateAIQuiz()" id="aiGenSubmitBtn" class="w-full btn-cartoon bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-black py-3 rounded-2xl text-base border-2 border-purple-300 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>สร้างคำถามใหม่เลย!</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- AI Story Explainer & Moral TTS Modal -->
+    <div id="aiExplainerModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-lg rounded-3xl p-6 border-4 border-amber-300 shadow-2xl relative">
+            <button onclick="closeAIExplainerModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-xl font-bold w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">✕</button>
+            <div class="flex items-center gap-3 mb-3">
+                <span class="text-3xl">📖</span>
+                <div>
+                    <h3 class="text-lg font-black text-indigo-950" id="aiExplainerTitle">คติสอนใจนิทาน</h3>
+                    <p class="text-xs text-amber-700 font-semibold">อธิบายและอ่านเสียงโดย Gemini AI</p>
+                </div>
+            </div>
+
+            <div id="aiExplainerLoading" class="text-center py-8">
+                <div class="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin inline-block mb-2"></div>
+                <p class="text-sm font-bold text-indigo-900">ครูชลิตา AI กำลังเรียบเรียงคติสอนใจ...</p>
+            </div>
+
+            <div id="aiExplainerContent" class="hidden space-y-4">
+                <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 text-indigo-950">
+                    <p id="aiStorySummary" class="text-sm font-medium mb-2 leading-relaxed text-indigo-900"></p>
+                    <div class="bg-white p-3 rounded-xl border border-amber-300 font-extrabold text-xs text-amber-800 shadow-sm flex items-start gap-2">
+                        <span class="text-base">💡</span>
+                        <p id="aiStoryMoral" class="leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- TTS Audio Playback Controls -->
+                <div class="bg-purple-50 p-3 rounded-xl border border-purple-200 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🗣️</span>
+                        <div>
+                            <div class="text-xs font-bold text-purple-900">เสียงอ่านคติสอนใจ</div>
+                            <div id="ttsStatus" class="text-[10px] text-purple-600 font-medium">พร้อมเล่นเสียง</div>
+                        </div>
+                    </div>
+                    <button id="playTTSBtn" onclick="speakMoralTTS()" class="btn-cartoon bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs px-4 py-2 rounded-xl flex items-center gap-1.5">
+                        <i class="fa-solid fa-volume-high"></i>
+                        <span>ฟังเสียงอ่าน</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Settings Modal -->
+    <div id="settingsModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-6 border-4 border-gray-300 shadow-2xl relative">
+            <button onclick="closeSettingsModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-xl font-bold w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">✕</button>
+            <div class="flex items-center gap-3 mb-4">
+                <span class="text-2xl">⚙️</span>
+                <h3 class="text-lg font-black text-indigo-950">ตั้งค่า Gemini API</h3>
+            </div>
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-xs font-extrabold text-indigo-900 mb-1">Gemini API Key (อุปกรณ์เสริม):</label>
+                    <input type="password" id="customApiKeyInput" placeholder="เว้นว่างไว้เพื่อใช้ระบบอัตโนมัติ" class="w-full bg-white border-2 border-gray-300 rounded-xl p-2.5 text-xs text-indigo-900 focus:outline-none focus:border-indigo-500 font-mono">
+                    <p class="text-[10px] text-gray-500 mt-1">หากคุณมี API Key ของคุณเอง สามารถกรอกที่นี่เพื่อใช้งานส่วนตัวได้</p>
+                </div>
+            </div>
+            <button onclick="saveSettings()" class="w-full btn-cartoon bg-indigo-600 hover:bg-indigo-700 text-white font-black py-2.5 rounded-xl text-sm">
+                บันทึกการตั้งค่า
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* Global API Key Config */
+        let customGeminiApiKey = localStorage.getItem('gemini_api_key') || "";
+
+        function getApiKey() {
+            return customGeminiApiKey || "";
+        }
+
+        function openSettingsModal() {
+            document.getElementById('customApiKeyInput').value = customGeminiApiKey;
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function saveSettings() {
+            customGeminiApiKey = document.getElementById('customApiKeyInput').value.trim();
+            localStorage.setItem('gemini_api_key', customGeminiApiKey);
+            closeSettingsModal();
+            triggerScoreFeedback('บันทึกแล้ว! ⚙️', 'text-indigo-600');
+        }
+
+        /* Web Audio API Sound Synthesizer (No external audio files required) */
+        class SoundManager {
+            constructor() {
+                this.ctx = null;
+                this.bgmInterval = null;
+                this.isMuted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            playPop() {
+                if (this.isMuted || !this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, this.ctx.currentTime + 0.08);
+                gain.gain.setValueAtTime(0.5, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.08);
+            }
+
+            playCorrect() {
+                if (this.isMuted || !this.ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0.3, this.ctx.currentTime + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + idx * 0.08 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + idx * 0.08);
+                    osc.stop(this.ctx.currentTime + idx * 0.08 + 0.25);
+                });
+            }
+
+            playWrong() {
+                if (this.isMuted || !this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(100, this.ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.4, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.3);
+            }
+
+            startBGM() {
+                if (this.bgmInterval || !this.ctx) return;
+                const notes = [261.63, 329.63, 392.00, 329.63, 349.23, 440.00, 392.00, 329.63];
+                let step = 0;
+
+                this.bgmInterval = setInterval(() => {
+                    if (this.isMuted) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = notes[step % notes.length];
+                    gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.2);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.2);
+                    step++;
+                }, 280);
+            }
+
+            stopBGM() {
+                if (this.bgmInterval) {
+                    clearInterval(this.bgmInterval);
+                    this.bgmInterval = null;
+                }
+            }
+        }
+
+        const sound = new SoundManager();
+
+        function toggleBGM() {
+            sound.isMuted = !sound.isMuted;
+            const btn = document.getElementById('bgmBtn');
+            btn.innerHTML = sound.isMuted ? '<i class="fa-solid fa-volume-xmark"></i>' : '<i class="fa-solid fa-music"></i>';
+        }
+
+        /* Thai Fable Quiz Data (Full list matching requested prompts) */
+        let storyQuestions = [
+            {
+                q: "นิทานเกี่ยวกับเด็กที่ชอบพูดโกหก จนในที่สุดไม่มีใครเชื่อ?",
+                correct: "เด็กเลี้ยงแกะ",
+                wrong: "เด็กเลี้ยงหมู"
+            },
+            {
+                q: "นิทานเรื่องพี่น้องสามตัวสร้างบ้านจากฟาง ไม้ และอิฐ?",
+                correct: "ลูกหมูสามตัว",
+                wrong: "ลูกหมูห้าตัว"
+            },
+            {
+                q: "นิทานเรื่องคนใจดีช่วยสัตว์มีพิษที่กำลังหนาว แต่สุดท้ายโดนกัด?",
+                correct: "ชาวนากับงูเห่า",
+                wrong: "ชาวสวนกับงูยักษ์"
+            },
+            {
+                q: "นิทานเรื่องสัตว์ตื่นตกใจคิดว่าฟ้าทลายเพราะลูกมะพร้าวตก?",
+                correct: "กระต่ายตื่นตูม",
+                wrong: "ลิงตื่นตูม"
+            },
+            {
+                q: "นิทานเรื่องการแข่งวิ่งระหว่างสัตว์วิ่งเร็วประมาทกับสัตว์เดินช้าแต่มุ่งมั่น?",
+                correct: "กระต่ายกับเต่า",
+                wrong: "กระต่ายกับแมว"
+            },
+            {
+                q: "นิทานเรื่องเจ้าป่าใจดีปล่อยตัวเล็ก ต่อมาตัวเล็กช่วยกัดติดตาข่ายให้?",
+                correct: "ราชสีห์กับหนู",
+                wrong: "ราชสีห์กับม้าลาย"
+            },
+            {
+                q: "นิทานเรื่องสัตว์ขยันเตรียมอาหาร กับสัตว์ขี้เกียจร้องเพลงฤดูร้อน?",
+                correct: "มดกับตั๊กแตน",
+                wrong: "มดกับจิ้งจก"
+            },
+            {
+                q: "นิทานเรื่องลูกสัตว์ที่ถูกล้อว่าขี้เหร่ แต่เมื่อโตขึ้นกลายเป็นหงส์สง่างาม?",
+                correct: "ลูกเป็ดขี้เหร่",
+                wrong: "ลูกเป็ดขี้น้อยใจ"
+            },
+            {
+                q: "นิทานเรื่องหมากาบชิ้นเนื้อ เดินข้ามสะพานมองเห็นเงาตัวเองในน้ำแล้วคายเนื้อ?",
+                correct: "หมากับเงา",
+                wrong: "หมากับแมว"
+            },
+            {
+                q: "นิทานเรื่องสัตว์ในสระต้องการผู้ปกครองคนใหม่ จนได้นกกระสามาจับกิน?",
+                correct: "กบเลือกนาย",
+                wrong: "กบเลือกบ้าน"
+            },
+            {
+                q: "นิทานเรื่องสัตว์เกเรพยายามหาเรื่องใส่ร้ายสัตว์อ่อนแอริมธารน้ำ?",
+                correct: "หมาป่ากับลูกแกะ",
+                wrong: "หมาป่ากับลูกหมี"
+            },
+            {
+                q: "นิทานเรื่องความสัมพันธ์พึ่งพาอาศัย นกช่วยกินแมลงบนหลังสัตว์ใหญ่?",
+                correct: "นกเอี้ยงกับควาย",
+                wrong: "นกเอี้ยงกับช้าง"
+            },
+            {
+                q: "นิทานเรื่องชายตัดไม้ทำขวานหลุดตกน้ำ ด้วยความซื่อสัตย์จึงได้ขวานทองขวานเงิน?",
+                correct: "เทพารักษ์กับคนตัดไม้",
+                wrong: "เทพารักษ์กับคนหาปลา"
+            }
+        ];
+
+        /* Game State Variables */
+        let score = 0;
+        let timeLeft = 60;
+        let timerInterval = null;
+        let gameActive = false;
+        let currentQuestionIndex = 0;
+        let balloons = [];
+        let particles = [];
+        let handPoint = null; // Normalized {x, y} index finger position
+
+        /* Canvas Setup */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const videoElement = document.getElementById('webcam');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const startModal = document.getElementById('startModal');
+
+        const hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.6,
+            minTrackingConfidence: 0.6
+        });
+
+        hands.onResults((results) => {
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const landmarks = results.multiHandLandmarks[0];
+                // Index Finger Tip is Landmark 8
+                const indexTip = landmarks[8];
+                // Mirrored horizontally for AR view
+                handPoint = {
+                    x: (1 - indexTip.x) * canvas.width,
+                    y: indexTip.y * canvas.height
+                };
+            } else {
+                handPoint = null;
+            }
+        });
+
+        const camera = new Camera(videoElement, {
+            onFrame: async () => {
+                await hands.send({ image: videoElement });
+            },
+            width: 1280,
+            height: 720
+        });
+
+        camera.start().then(() => {
+            loadingOverlay.classList.add('hidden');
+            startModal.classList.remove('hidden');
+        }).catch(err => {
+            console.error("Camera access error:", err);
+            loadingOverlay.innerHTML = `
+                <div class="text-4xl mb-3">⚠️</div>
+                <h3 class="text-xl font-bold text-red-300">ไม่สามารถเปิดกล้องได้</h3>
+                <p class="text-sm mt-2">โปรดตรวจสอบการอนุญาตใช้งานกล้องของคุณ</p>
+            `;
+        });
+
+        const BALLOON_COLORS = [
+            { bg: '#EF4444', border: '#B91C1C' }, // Red
+            { bg: '#3B82F6', border: '#1D4ED8' }, // Blue
+            { bg: '#10B981', border: '#047857' }, // Green
+            { bg: '#F59E0B', border: '#B45309' }, // Yellow
+            { bg: '#8B5CF6', border: '#6D28D9' }, // Purple
+            { bg: '#EC4899', border: '#BE185D' }  // Pink
+        ];
+
+        class Balloon {
+            constructor(text, isCorrect) {
+                this.text = text;
+                this.isCorrect = isCorrect;
+                this.radius = Math.min(canvas.width, canvas.height) * 0.11 + 15;
+                this.x = Math.random() * (canvas.width - this.radius * 2) + this.radius;
+                this.y = canvas.height + this.radius + Math.random() * 50;
+                this.speed = 1.8 + Math.random() * 1.2;
+                this.wobble = Math.random() * Math.PI * 2;
+                this.wobbleSpeed = 0.03 + Math.random() * 0.02;
+                this.color = BALLOON_COLORS[Math.floor(Math.random() * BALLOON_COLORS.length)];
+            }
+
+            update() {
+                this.y -= this.speed;
+                this.wobble += this.wobbleSpeed;
+                this.x += Math.sin(this.wobble) * 1.2;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                // String underneath
+                ctx.beginPath();
+                ctx.moveTo(0, this.radius);
+                ctx.quadraticCurveTo(Math.sin(this.wobble) * 15, this.radius + 25, 0, this.radius + 45);
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Balloon Body Gradient
+                const grad = ctx.createRadialGradient(
+                    -this.radius * 0.3, -this.radius * 0.3, this.radius * 0.1,
+                    0, 0, this.radius
+                );
+                grad.addColorStop(0, '#FFFFFF');
+                grad.addColorStop(0.3, this.color.bg);
+                grad.addColorStop(1, this.color.border);
+
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = grad;
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.stroke();
+
+                // Knot
+                ctx.beginPath();
+                ctx.moveTo(-8, this.radius);
+                ctx.lineTo(8, this.radius);
+                ctx.lineTo(0, this.radius + 8);
+                ctx.closePath();
+                ctx.fillStyle = this.color.border;
+                ctx.fill();
+
+                // Shiny specular highlight
+                ctx.beginPath();
+                ctx.ellipse(-this.radius * 0.4, -this.radius * 0.4, this.radius * 0.25, this.radius * 0.15, -Math.PI / 4, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                ctx.fill();
+
+                // Text Badge Box
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                ctx.strokeStyle = this.color.border;
+                ctx.lineWidth = 2;
+                const rectW = this.radius * 1.6;
+                const rectH = 34;
+                ctx.beginPath();
+                ctx.roundRect(-rectW / 2, -rectH / 2, rectW, rectH, 10);
+                ctx.fill();
+                ctx.stroke();
+
+                // Story Title Text Inside
+                ctx.fillStyle = '#1E1B4B';
+                ctx.font = 'bold 15px Prompt, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.text, 0, 1);
+
+                ctx.restore();
+            }
+
+            contains(px, py) {
+                const dist = Math.hypot(this.x - px, this.y - py);
+                return dist < this.radius + 15;
+            }
+        }
+
+        // Sparkle and Sad Particle Systems
+        class Particle {
+            constructor(x, y, type) {
+                this.x = x;
+                this.y = y;
+                this.type = type; // 'sparkle' or 'sad'
+                this.size = Math.random() * 12 + 8;
+                this.vx = (Math.random() - 0.5) * 8;
+                this.vy = (Math.random() - 0.5) * 8;
+                this.life = 1.0;
+                this.decay = 0.02 + Math.random() * 0.02;
+                this.emoji = type === 'sparkle' ? ['✨', '⭐', '🎉', '🌟'][Math.floor(Math.random() * 4)] : ['😢', '💔', '❌'][Math.floor(Math.random() * 3)];
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.15; // Gravity
+                this.life -= this.decay;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.life);
+                ctx.font = `${this.size}px sans-serif`;
+                ctx.fillText(this.emoji, this.x, this.y);
+                ctx.restore();
+            }
+        }
+
+        function drawCartoonBackground() {
+            // Sky Gradient
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            skyGrad.addColorStop(0, '#38BDF8');
+            skyGrad.addColorStop(0.6, '#BAE6FD');
+            skyGrad.addColorStop(1, '#E0F2FE');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Sun
+            ctx.fillStyle = '#FDE047';
+            ctx.beginPath();
+            ctx.arc(80, 80, 50, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Clouds
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            const clouds = [
+                {x: canvas.width * 0.2, y: 80, r: 30},
+                {x: canvas.width * 0.5, y: 60, r: 40},
+                {x: canvas.width * 0.8, y: 100, r: 35}
+            ];
+            clouds.forEach(c => {
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+                ctx.arc(c.x + c.r * 0.7, c.y - c.r * 0.2, c.r * 0.8, 0, Math.PI * 2);
+                ctx.arc(c.x - c.r * 0.7, c.y - c.r * 0.2, c.r * 0.7, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Draw Video Frame Overlay (AR Full Body blend)
+            if (videoElement.readyState >= 2) {
+                ctx.save();
+                ctx.globalAlpha = 0.35; // Blend camera feed into cartoon sky
+                // Mirror camera feed horizontally
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+                ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+                ctx.restore();
+            }
+
+            // Rolling Hills at Bottom
+            ctx.fillStyle = '#4ADE80'; // Bright Green
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height);
+            ctx.quadraticCurveTo(canvas.width * 0.25, canvas.height - 100, canvas.width * 0.5, canvas.height - 50);
+            ctx.quadraticCurveTo(canvas.width * 0.75, canvas.height, canvas.width, canvas.height - 70);
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.fill();
+
+            ctx.fillStyle = '#22C55E'; // Darker Green foreground hill
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height);
+            ctx.quadraticCurveTo(canvas.width * 0.3, canvas.height - 40, canvas.width * 0.7, canvas.height - 80);
+            ctx.quadraticCurveTo(canvas.width * 0.9, canvas.height - 20, canvas.width, canvas.height - 40);
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.fill();
+
+            // Trees
+            const treePositions = [canvas.width * 0.08, canvas.width * 0.92];
+            treePositions.forEach(tx => {
+                // Trunk
+                ctx.fillStyle = '#78350F';
+                ctx.fillRect(tx - 12, canvas.height - 110, 24, 70);
+                // Leaves
+                ctx.fillStyle = '#15803D';
+                ctx.beginPath();
+                ctx.arc(tx, canvas.height - 130, 45, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function spawnQuestionBalloons() {
+            balloons = [];
+            if (storyQuestions.length === 0) return;
+            const q = storyQuestions[currentQuestionIndex];
+
+            // Correct balloon & Wrong balloon
+            const b1 = new Balloon(q.correct, true);
+            const b2 = new Balloon(q.wrong, false);
+
+            // Stagger their Y position slightly
+            b2.y += 60;
+
+            balloons.push(b1, b2);
+
+            // Update UI Banner Text
+            document.getElementById('questionText').innerText = q.q;
+        }
+
+        function createParticles(x, y, type) {
+            for (let i = 0; i < 16; i++) {
+                particles.push(new Particle(x, y, type));
+            }
+        }
+
+        function triggerScoreFeedback(text, colorClass) {
+            const popup = document.createElement('div');
+            popup.className = `fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-3xl sm:text-5xl font-black ${colorClass} drop-shadow-lg pointer-events-none z-50 animate-bounce`;
+            popup.innerText = text;
+            document.body.appendChild(popup);
+            setTimeout(() => popup.remove(), 900);
+        }
+
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Draw Cartoon Environment & Camera AR
+            drawCartoonBackground();
+
+            if (gameActive) {
+                // 2. Update & Draw Balloons
+                for (let i = balloons.length - 1; i >= 0; i--) {
+                    const b = balloons[i];
+                    b.update();
+                    b.draw(ctx);
+
+                    // Check if Hand Touches Balloon
+                    if (handPoint && b.contains(handPoint.x, handPoint.y)) {
+                        sound.playPop();
+
+                        if (b.isCorrect) {
+                            // Correct Answer!
+                            score += 10;
+                            document.getElementById('scoreText').innerText = score;
+                            sound.playCorrect();
+                            createParticles(b.x, b.y, 'sparkle');
+                            triggerScoreFeedback('+10 คะแนน! 🎉', 'text-amber-400');
+
+                            // Move to Next Question
+                            currentQuestionIndex = (currentQuestionIndex + 1) % storyQuestions.length;
+                            spawnQuestionBalloons();
+                            break;
+                        } else {
+                            // Wrong Answer!
+                            score = Math.max(0, score - 5);
+                            document.getElementById('scoreText').innerText = score;
+                            sound.playWrong();
+                            createParticles(b.x, b.y, 'sad');
+                            triggerScoreFeedback('-5 คะแนน! 😢', 'text-red-500');
+
+                            // Shake Screen Effect
+                            const app = document.getElementById('appContainer');
+                            app.classList.add('shake-screen');
+                            setTimeout(() => app.classList.remove('shake-screen'), 400);
+
+                            // Remove clicked wrong balloon
+                            balloons.splice(i, 1);
+                        }
+                    }
+
+                    // Respawn balloon if floats off top
+                    if (b.y < -b.radius * 2) {
+                        b.y = canvas.height + b.radius;
+                        b.x = Math.random() * (canvas.width - b.radius * 2) + b.radius;
+                    }
+                }
+
+                // 3. Update & Draw Particles
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.update();
+                    p.draw(ctx);
+                    if (p.life <= 0) particles.splice(i, 1);
+                }
+
+                // 4. Draw Hand Landmark Magic Cursor
+                if (handPoint) {
+                    // Outer Magic Ring
+                    ctx.beginPath();
+                    ctx.arc(handPoint.x, handPoint.y, 22, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(253, 224, 71, 0.4)';
+                    ctx.fill();
+                    ctx.strokeStyle = '#F59E0B';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+
+                    // Inner Pointer Point
+                    ctx.beginPath();
+                    ctx.arc(handPoint.x, handPoint.y, 8, 0, Math.PI * 2);
+                    ctx.fillStyle = '#EF4444';
+                    ctx.fill();
+
+                    // Finger Icon Pointer
+                    ctx.font = '28px sans-serif';
+                    ctx.fillText('👆', handPoint.x - 12, handPoint.y + 35);
+                }
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            sound.init();
+            sound.startBGM();
+
+            score = 0;
+            timeLeft = 60;
+            currentQuestionIndex = 0;
+            gameActive = true;
+
+            document.getElementById('scoreText').innerText = score;
+            document.getElementById('timerText').innerText = `${timeLeft}s`;
+
+            document.getElementById('startModal').classList.add('hidden');
+            document.getElementById('gameOverModal').classList.add('hidden');
+            document.getElementById('gameStats').classList.remove('hidden');
+            document.getElementById('gameStats').classList.add('flex');
+            document.getElementById('questionBanner').classList.remove('hidden');
+
+            spawnQuestionBalloons();
+
+            // Start 60-second Timer
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timerText').innerText = `${timeLeft}s`;
+
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function endGame() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            sound.stopBGM();
+
+            document.getElementById('questionBanner').classList.add('hidden');
+            document.getElementById('finalScoreText').innerText = score;
+
+            let evalText = "พยายามอีกนิดนะ! ✌️";
+            if (score >= 80) evalText = "เก่งสุดยอดเลย! 🎉🌟";
+            else if (score >= 40) evalText = "ยอดเยี่ยมมากครับ! 👏";
+
+            document.getElementById('evaluationText').innerText = evalText;
+            document.getElementById('gameOverModal').classList.remove('hidden');
+        }
+
+        /* Gemini API Integration Functions */
+
+        function openAIGeneratorModal() {
+            document.getElementById('aiGeneratorModal').classList.remove('hidden');
+        }
+
+        function closeAIGeneratorModal() {
+            document.getElementById('aiGeneratorModal').classList.add('hidden');
+        }
+
+        async function fetchWithRetry(url, options, retries = 3, backoff = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return response;
+                } catch (e) {
+                    if (i === retries - 1) throw e;
+                }
+                await new Promise(r => setTimeout(r, backoff * Math.pow(2, i)));
+            }
+            throw new Error('API fetch failed after retries');
+        }
+
+        async function generateAIQuiz() {
+            const topic = document.getElementById('aiTopicSelect').value;
+            const count = parseInt(document.getElementById('aiQuestionCount').value, 10);
+            const statusEl = document.getElementById('aiGenStatus');
+            const submitBtn = document.getElementById('aiGenSubmitBtn');
+
+            statusEl.classList.remove('hidden');
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-50');
+
+            const apiKey = getApiKey();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const systemPrompt = `คุณคือผู้เชี่ยวชาญด้านวรรณคดีไทยและนิทานเด็ก สร้างคำถามนิทานไทยภาษาไทยสั้นๆ สำหรับเด็กประถมศึกษา สำหรับเกมลูกโป่ง`;
+            const userPrompt = `สร้างชุดคำถามทายชื่อนิทานหมวด "${topic}" จำนวน ${count} ข้อ โดยมี 2 ตัวเลือก: 1 คำตอบที่ถูกต้อง และ 1 ตัวเลือกหลอกที่ไม่ยาวเกินไป (ไม่เกิน 12 ตัวอักษร)`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                "q": { "type": "STRING", "description": "คำถามย่อเรื่องนิทานสั้นๆ" },
+                                "correct": { "type": "STRING", "description": "ชื่อนิทานที่ถูกต้อง" },
+                                "wrong": { "type": "STRING", "description": "ชื่อนิทานหลอก" }
+                            },
+                            "propertyOrdering": ["q", "correct", "wrong"]
+                        }
+                    }
+                }
+            };
+
+            try {
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (jsonText) {
+                    const newQuestions = JSON.parse(jsonText);
+                    if (Array.isArray(newQuestions) && newQuestions.length > 0) {
+                        storyQuestions = newQuestions;
+                        currentQuestionIndex = 0;
+                        triggerScoreFeedback(`โหลดโจทย์ AI ${newQuestions.length} ข้อเรียบร้อย! 🎉`, 'text-purple-600');
+                        closeAIGeneratorModal();
+                        if (gameActive) {
+                            spawnQuestionBalloons();
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error("Gemini API Error:", err);
+                alert("ไม่สามารถสร้างโจทย์ AI ได้ในขณะนี้ โปรดลองใหม่อีกครั้ง");
+            } finally {
+                statusEl.classList.add('hidden');
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50');
+            }
+        }
+
+        let currentMoralText = "";
+
+        async function explainCurrentStoryWithAI() {
+            if (storyQuestions.length === 0) return;
+            const currentQ = storyQuestions[currentQuestionIndex];
+
+            const explainerModal = document.getElementById('aiExplainerModal');
+            const loadingEl = document.getElementById('aiExplainerLoading');
+            const contentEl = document.getElementById('aiExplainerContent');
+
+            document.getElementById('aiExplainerTitle').innerText = `นิทานเรื่อง "${currentQ.correct}"`;
+            explainerModal.classList.remove('hidden');
+            loadingEl.classList.remove('hidden');
+            contentEl.classList.add('hidden');
+
+            const apiKey = getApiKey();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const userPrompt = `ช่วยสรุปนิทานเรื่อง "${currentQ.correct}" สั้นๆ 2 ประโยคสำหรับเด็กประถม พร้อมระบุคติสอนใจ "นิทานเรื่องนี้สอนให้รู้ว่า..."`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: "คุณคือครูชลิตา ศรีสอาด ครูสอนภาษาไทยใจดี พูดจาน่ารักและเข้าใจง่าย" }] }
+            };
+
+            try {
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || "ไม่สามารถดึงข้อมูลนิทานได้";
+
+                // Parse summary and moral
+                document.getElementById('aiStorySummary').innerText = text;
+                document.getElementById('aiStoryMoral').innerText = `เรื่อง "${currentQ.correct}" สอนให้เรามีความซื่อสัตย์ ความมุ่งมั่น และทำความดี`;
+                currentMoralText = `นิทานเรื่อง ${currentQ.correct} ${text}`;
+
+                loadingEl.classList.add('hidden');
+                contentEl.classList.remove('hidden');
+            } catch (err) {
+                console.error("Explain Story Error:", err);
+                document.getElementById('aiStorySummary').innerText = `เรื่องนี้คือเรื่อง "${currentQ.correct}" ซึ่งเป็นนิทานสอนใจยอดนิยม`;
+                document.getElementById('aiStoryMoral').innerText = "สอนให้เด็กๆ ทำความดี และมีความขยันซื่อสัตย์";
+                currentMoralText = `นิทานเรื่อง ${currentQ.correct} สอนให้เด็กๆ ทำความดี`;
+                loadingEl.classList.add('hidden');
+                contentEl.classList.remove('hidden');
+            }
+        }
+
+        function closeAIExplainerModal() {
+            document.getElementById('aiExplainerModal').classList.add('hidden');
+        }
+
+        /* PCM16 ArrayBuffer to WAV Blob Helper for Gemini TTS Audio */
+        function pcmToWav(pcm16Data, sampleRate = 24000) {
+            const numChannels = 1;
+            const bytesPerSample = 2;
+            const blockAlign = numChannels * bytesPerSample;
+            const byteRate = sampleRate * blockAlign;
+            const dataSize = pcm16Data.length * bytesPerSample;
+            const buffer = new ArrayBuffer(44 + dataSize);
+            const view = new DataView(buffer);
+
+            /* RIFF identifier */
+            for (let i = 0; i < 4; i++) view.setUint8(i, 'RIFF'.charCodeAt(i));
+            /* RIFF chunk length */
+            view.setUint32(4, 36 + dataSize, true);
+            /* RIFF type */
+            for (let i = 0; i < 4; i++) view.setUint8(8 + i, 'WAVE'.charCodeAt(i));
+            /* format chunk identifier */
+            for (let i = 0; i < 4; i++) view.setUint8(12 + i, 'fmt '.charCodeAt(i));
+            /* format chunk length */
+            view.setUint32(16, 16, true);
+            /* sample format (raw PCM) */
+            view.setUint16(20, 1, true);
+            /* channel count */
+            view.setUint16(22, numChannels, true);
+            /* sample rate */
+            view.setUint32(24, sampleRate, true);
+            /* byte rate */
+            view.setUint32(28, byteRate, true);
+            /* block align */
+            view.setUint16(32, blockAlign, true);
+            /* bits per sample */
+            view.setUint16(34, 16, true);
+            /* data chunk identifier */
+            for (let i = 0; i < 4; i++) view.setUint8(36 + i, 'data'.charCodeAt(i));
+            /* data chunk length */
+            view.setUint32(40, dataSize, true);
+
+            const pcmBytes = new Uint8Array(pcm16Data.buffer);
+            const wavBytes = new Uint8Array(buffer, 44);
+            wavBytes.set(pcmBytes);
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        async function speakMoralTTS() {
+            const btn = document.getElementById('playTTSBtn');
+            const statusText = document.getElementById('ttsStatus');
+
+            if (!currentMoralText) return;
+
+            btn.disabled = true;
+            statusText.innerText = "กำลังสร้างเสียงอ่าน...";
+
+            const apiKey = getApiKey();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    parts: [{ text: `พูดด้วยน้ำเสียงครูสอนภาษาไทยอย่างเป็นกันเองและไพเราะ: ${currentMoralText}` }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: "Kore" }
+                        }
+                    }
+                }
+            };
+
+            try {
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData) {
+                    const sampleRateMatch = mimeType ? mimeType.match(/rate=(\d+)/) : null;
+                    const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
+
+                    const rawArrayBuffer = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(rawArrayBuffer);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+
+                    const audio = new Audio(audioUrl);
+                    statusText.innerText = "กำลังเล่นเสียง 🔊";
+                    audio.play();
+                    audio.onended = () => {
+                        statusText.innerText = "เล่นจบแล้ว";
+                        btn.disabled = false;
+                    };
+                } else {
+                    throw new Error("No audio returned");
+                }
+            } catch (err) {
+                console.error("Gemini TTS Error:", err);
+                statusText.innerText = "ใช้วิธีอ่านเสียงของเบราว์เซอร์แทน";
+                // Fallback to Web Speech API
+                const utterance = new SpeechSynthesisUtterance(currentMoralText);
+                utterance.lang = 'th-TH';
+                window.speechSynthesis.speak(utterance);
+                utterance.onend = () => {
+                    statusText.innerText = "เล่นจบแล้ว";
+                    btn.disabled = false;
+                };
+            }
+        }
+
+        // Initialize Animation Loop on Window Load
+        window.onload = () => {
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
